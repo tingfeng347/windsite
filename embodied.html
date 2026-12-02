@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>具身智能 · 机器人结构与互动拆解</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23ff6b2b' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <meta name="description" content="滚动查看宇树 G1 全身拆解、Dex3-1 灵巧手与 Go2、B2 四足机器人。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="em-stage"></canvas>
+  <div class="chamber-vignette" aria-hidden="true"></div>
+
+  <!-- 3D-Projected Exploded Part Callouts -->
+  <svg id="callouts-svg" class="callouts-svg" aria-hidden="true"></svg>
+  <div id="callouts-layer" class="callouts-layer" aria-hidden="true"></div>
+
+  <!-- Top Telemetry HUD -->
+  <header class="hud-bar">
+    <div class="hud-brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">具身智能 · 机器人拆解</span>
+      <span class="brand-sep">/</span>
+      <span id="act-pill" class="act-pill">01 / 06 · 物理觉醒</span>
+    </div>
+
+    <div class="hud-actions">
+      <button id="btn-cruise" class="hud-btn" type="button" title="自动巡航滚动 (P)">▶ 巡航</button>
+      <button id="btn-xray" class="hud-btn" type="button" title="切换 3D 线框透视 (X)">◈ 线框</button>
+      <button id="btn-explode-lock" class="hud-btn is-copper" type="button" title="手动控制零件拆解程度 (E)">⇕ 拆解锁</button>
+      <button id="btn-specs" class="hud-btn" type="button" title="打开机型参数表 (D)">参数表</button>
+      <a href="./index.html" class="hud-btn" title="返回主页">返回主页</a>
+    </div>
+  </header>
+
+  <!-- Manual Explode Slider Drawer -->
+  <div id="explode-drawer" class="explode-drawer" aria-hidden="true">
+    <label for="slider-explode">零件拆解系数 <span id="explode-val">0%</span></label>
+    <input id="slider-explode" type="range" min="0" max="1" step="0.01" value="0" />
+  </div>
+
+  <!-- Editorial Story Stage -->
+  <main id="story-stage" class="story-stage align-left">
+    <article id="story-panel" class="story-panel">
+      <h1 id="act-headline">690 毫米折叠待机，起身即达 1320 毫米</h1>
+      <p id="act-subhead"></p>
+      <div id="act-metrics" class="metric-strip"></div>
+      <div id="dossier-actions" class="dossier-actions" hidden>
+        <button id="btn-replay" class="dossier-btn primary" type="button">↑ 回到顶部重新拆解</button>
+        <button id="btn-open-specs" class="dossier-btn" type="button">机型参数表</button>
+      </div>
+    </article>
+  </main>
+
+  <!-- Right Vernier Caliper Scroll Rail -->
+  <nav id="vernier-rail" class="vernier-rail" aria-label="章节滚动标尺">
+    <div id="vernier-readout" class="vernier-readout">p = 0.000</div>
+  </nav>
+
+  <!-- Bottom Scroll Cue -->
+  <div id="scroll-cue" class="scroll-cue">
+    <span class="cue-dot" aria-hidden="true"></span>
+    <span>滚动浏览 · 拖拽旋转视角</span>
+  </div>
+
+  <!-- Verified Spec Dossier Modal -->
+  <div id="dossier-modal" class="dossier-modal" aria-hidden="true">
+    <div class="dossier-inner">
+      <div class="dossier-head">
+        <div>
+          <h2>机型参数表</h2>
+          <p>下表列出宇树机型的公开规格。G1、Dex3-1、Go2、B2 三维网格与关节运动学树源自宇树官方开源仓库 <a href="https://github.com/unitreerobotics/unitree_ros" target="_blank" rel="noopener noreferrer" style="color:#38bdf8">unitreerobotics/unitree_ros</a>（BSD-3-Clause，© HangZhou YuShu TECHNOLOGY CO.,LTD.）。</p>
+        </div>
+        <button id="btn-dossier-close" class="dossier-close" type="button" aria-label="关闭参数表">✕</button>
+      </div>
+      <div class="spec-scroll"><table class="spec-table">
+        <thead>
+          <tr>
+            <th>机型</th>
+            <th>定位</th>
+            <th>尺寸 / 重量</th>
+            <th>自由度 / 机动</th>
+            <th>峰值扭矩 / 负载</th>
+            <th>传感器配置</th>
+            <th>来源</th>
+          </tr>
+        </thead>
+        <tbody id="spec-tbody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- Tall Scroll Track -->
+  <div id="scroll-track" class="scroll-track" aria-hidden="true"></div>
+
+  <script type="module" src="/src/embodied/main.js"></script>
+</body>
+</html>
