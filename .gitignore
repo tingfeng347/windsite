@@ -1,0 +1,28 @@
+# Node and generated site output
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python environments and generated files
+.venv/
+venv/
+tools/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Logs and OS metadata
+*.log
+.DS_Store
+._*
+.AppleDouble
+Thumbs.db
+Desktop.ini
