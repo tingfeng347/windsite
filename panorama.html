@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>山河万象 · World Panorama 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23a8342a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f5f0e6' font-family='serif' font-size='38' font-weight='bold'%3E%E5%B1%B1%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="十七幅东方与世界风景绘卷的实时 WebGL 立体化演绎：滑动变焦、子弹时间、蒙太奇、水墨晕染与穿景深潜。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <!-- Soft edge vignette for legibility over bright illustrations -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Preloader -->
+  <div id="loader" class="loader">
+    <div class="loader-seal">山河<br />万象</div>
+    <p class="loader-sub">WORLD PANORAMA · 3D MOTION GALLERY</p>
+  </div>
+
+  <!-- Top HUD -->
+  <header id="hud-top" class="hud-top">
+    <div class="brand">
+      <span class="seal-dot" aria-hidden="true"></span>
+      <span class="brand-title" data-zh="山河万象" data-en="WORLD PANORAMA">山河万象</span>
+      <span class="divider">/</span>
+      <span id="scene-counter" class="counter">01 / 17</span>
+      <span id="transition-badge" class="badge">
+        <span class="badge-dot"></span>
+        <span id="transition-label">水墨晕染 · INK WASH</span>
+      </span>
+    </div>
+
+    <div class="controls">
+<a href="./index.html" class="ctrl-btn ctrl-switch" title="返回主页">
+        <span class="lbl" data-zh="返回主页" data-en="Home">返回主页</span>
+      </a>
+
+      <button id="btn-tour" class="ctrl-btn" title="自动漫游 (P)">
+        <span class="icon">▶</span>
+        <span class="lbl" data-zh="漫游" data-en="Tour">漫游</span>
+      </button>
+
+      <button id="btn-bullet" class="ctrl-btn" title="按住或点击切换子弹时间定格视角 (Space)">
+        <span class="icon">⌖</span>
+        <span class="lbl" data-zh="子弹时间" data-en="Bullet">子弹时间</span>
+      </button>
+
+      <label class="ctrl-select-wrap" title="切换转场电影风格">
+        <select id="select-effect" class="ctrl-select" aria-label="Transition effect">
+          <option value="auto">转场 · 自动编排</option>
+          <option value="dolly">滑动变焦 · Dolly</option>
+          <option value="bullet">子弹时间 · Bullet</option>
+          <option value="montage">蒙太奇 · Montage</option>
+          <option value="ink">水墨晕染 · Ink</option>
+          <option value="portal">穿景深潜 · Portal</option>
+        </select>
+      </label>
+
+      <label class="ctrl-slider-wrap" title="调整 3D 景深立体度">
+        <span class="lbl" data-zh="立体" data-en="3D">立体</span>
+        <input id="slider-relief" type="range" min="0.35" max="1.65" step="0.05" value="1.0" />
+      </label>
+
+      <button id="btn-atlas" class="ctrl-btn" title="全部风景总览 (G)">
+        <span class="icon">❖</span>
+        <span class="lbl" data-zh="图谱" data-en="Atlas">图谱</span>
+      </button>
+
+      <button id="btn-lang" class="ctrl-btn" title="中英文切换 (L)">中/EN</button>
+      <button id="btn-zen" class="ctrl-btn icon-only" title="纯粹观赏模式 (H)">◯</button>
+    </div>
+  </header>
+
+  <!-- Bottom-left Poetic Caption -->
+  <section id="caption" class="caption" aria-live="polite">
+    <div class="meta-row">
+      <span id="scene-place">北京 · Beijing, China</span>
+      <span class="dot">·</span>
+      <span id="scene-coord" class="mono">39.92°N  116.40°E</span>
+    </div>
+    <h1 id="scene-title" class="scene-title">故宫</h1>
+    <p id="scene-line" class="scene-line">红墙覆雪，梅枝探进六百年的冬天。</p>
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+  </section>
+
+  <!-- Right Vertical Timeline Rail -->
+  <nav id="rail" class="rail" aria-label="风景时间轴"></nav>
+
+  <!-- Bottom Scroll / Drag Hint -->
+  <div id="hint" class="hint">
+    <span class="hint-mouse"></span>
+    <span id="hint-text">滚轮切换风景 · 拖拽或按住空格体验 3D 子弹时间 · 方向键翻页</span>
+  </div>
+
+  <!-- Zen Restore Pill -->
+  <button id="btn-unzen" class="unzen-btn" title="退出纯粹模式 (H)">显示界面 · H</button>
+
+  <!-- Atlas Modal Overlay -->
+  <div id="atlas" class="atlas" aria-hidden="true">
+    <div class="atlas-header">
+      <div>
+        <h2 data-zh="山河图谱 · 十七胜景" data-en="World Atlas · 17 Panoramas">山河图谱 · 十七胜景</h2>
+        <p data-zh="点击任意一幅画卷，瞬移切入 3D 立体实景" data-en="Select any illustration to jump straight into its 3D stage">点击任意一幅画卷，瞬移切入 3D 立体实景</p>
+      </div>
+      <button id="btn-atlas-close" class="atlas-close" aria-label="Close Atlas">✕</button>
+    </div>
+    <div id="atlas-grid" class="atlas-grid"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
