@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>线上展览</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b111a'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23ff6b2b' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+SC:wght@600;700&family=Space+Grotesk:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <header class="hub-header">
+    <div class="hub-title">线上展览</div>
+    <div class="hub-hint">快捷键：按 1 进入具身智能 · 按 2 进入山河万象</div>
+  </header>
+
+  <main class="split-stage">
+    <a class="portal portal-embodied" href="./embodied.html">
+      <div class="embodied-bg" aria-hidden="true"></div>
+      <canvas id="hub-lidar-canvas" aria-hidden="true"></canvas>
+      <div class="portal-scrim" aria-hidden="true"></div>
+      <div class="portal-body">
+        <span class="portal-key"> 按键 1</span>
+        <h2>具身智能 · 机器人装配与拆解</h2>
+        <p>
+          滚动查看宇树 G1 全身拆解、Dex3-1 灵巧手与 Go2、B2 四足机器人，反向滚动可逐步装回。
+        </p>
+        <div class="portal-tags">
+          <span class="portal-tag">官方 URDF + CAD 网格</span>
+          <span class="portal-tag">关节分级拆解</span>
+          <span class="portal-tag">Dex3-1 灵巧手</span>
+          <span class="portal-tag">Go2 / B2 四足机器人</span>
+        </div>
+        <span class="portal-cta">进入具身智能展厅 →</span>
+      </div>
+    </a>
+
+    <a class="portal portal-panorama" href="./panorama.html">
+      <div class="panorama-bg" aria-hidden="true"></div>
+      <div class="portal-scrim" aria-hidden="true"></div>
+      <div class="portal-body">
+        <span class="portal-key"> 按键 2</span>
+        <h2>山河万象 · World Panorama 3D</h2>
+        <p>
+          十七幅风景画卷，从近处的山石到远处的天际，随视角变换逐层展开。
+        </p>
+        <div class="portal-tags">
+          <span class="portal-tag">17 幅深度立体画卷</span>
+          <span class="portal-tag">5 种电影转场</span>
+          <span class="portal-tag">三维环境粒子</span>
+          <span class="portal-tag">子弹时间环视</span>
+        </div>
+        <span class="portal-cta">进入风景画廊 →</span>
+      </div>
+    </a>
+  </main>
+
+  <script type="module" src="/src/hub.js"></script>
+</body>
+</html>
