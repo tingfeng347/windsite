@@ -18,10 +18,10 @@ const CAM_KNOTS = [
   { p: 0.242, pos: [0.64, 0.96, 2.58], target: [0.02, 0.68, 0], fov: 35 },
   { p: 0.376, pos: [0.64, 0.96, 2.58], target: [0.02, 0.68, 0], fov: 35 },
   { p: 0.46, pos: [-0.36, 0.72, 1.48], target: [-0.08, 0.64, 0.0], fov: 33 },
-  { p: 0.64, pos: [0.96, 0.68, 2.05], target: [0.0, 0.34, 0.0], fov: 35 },
+  { p: 0.64, pos: [0.92, 0.70, 2.32], target: [0.02, 0.36, 0.0], fov: 35 },
   { p: 0.82, pos: [0.52, 0.88, 2.22], target: [0.0, 0.72, 0.0], fov: 34 },
-  { p: 0.95, pos: [0.1, 1.05, 3.05], target: [0.0, 0.56, 0.0], fov: 38 },
-  { p: 1.0, pos: [0.0, 1.08, 3.15], target: [0.0, 0.56, 0.0], fov: 38 },
+  { p: 0.95, pos: [0.06, 1.02, 3.32], target: [0.0, 0.56, 0.0], fov: 38 },
+  { p: 1.0, pos: [0.0, 1.04, 3.42], target: [0.0, 0.56, 0.0], fov: 38 },
 ];
 
 export function evaluateScrollState(p, time, pointer, dragOrbit, scrollVel, overrides = {}) {

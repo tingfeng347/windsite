@@ -598,11 +598,12 @@ function animate(now) {
   quadruped.root.visible = state.quadVis > 0.02;
   if (quadruped.root.visible) {
     quadruped.root.position.set(
-      lerp(0.0, 0.82, state.lineupMix),
+      lerp(0.0, 0.58, state.lineupMix),
       (1 - state.quadVis) * -0.18,
-      lerp(0.0, 0.08, state.lineupMix)
+      lerp(0.0, 0.02, state.lineupMix)
     );
-    quadruped.root.scale.setScalar(0.45 + state.quadVis * 0.55);
+    // Shrink slightly in the final lineup so the B2 keeps clear of the right edge.
+    quadruped.root.scale.setScalar((0.45 + state.quadVis * 0.55) * (1 - 0.1 * state.lineupMix));
     quadruped.root.rotation.y = lerp(-0.34, -0.45, state.lineupMix) + pointer.x * 0.08;
     quadruped.terrainGroup.visible = state.lineupMix < 0.5 && state.quadB2Mix < 0.75;
     quadruped.update(state.quadGaitPhase, elapsed, state.quadB2Mix);

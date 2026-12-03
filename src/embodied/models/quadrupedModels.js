@@ -70,7 +70,7 @@ export function buildQuadrupedStage(mats) {
     if (showGo2 && go2Rig) {
       const s = 1.08 * (1 - b2Mix * 0.15);
       go2Group.scale.setScalar(s);
-      go2Group.position.x = -b2Mix * 1.15;
+      go2Group.position.x = -b2Mix * 0.95;
       // Go2 stands at z_lo = -0.326m in base frame; add +0.052m rock surface elevation
       const rockLift = terrainGroup.visible ? 0.052 : 0.0;
       go2Rig.urdfFrame.position.y = 0.326 + rockLift / s + Math.sin(gaitPhase * 2) * 0.01 * (1 - b2Mix);
@@ -82,7 +82,7 @@ export function buildQuadrupedStage(mats) {
     if (showB2 && b2Rig) {
       const s = 0.86 + b2Mix * 0.14;
       b2Group.scale.setScalar(s);
-      b2Group.position.x = (1 - b2Mix) * 1.15;
+      b2Group.position.x = (1 - b2Mix) * 0.95;
       // B2 stands at z_lo = -0.561m in base_link frame
       b2Rig.urdfFrame.position.y = 0.561 + Math.sin(gaitPhase * 2) * 0.01 * b2Mix;
       b2Rig.rootLinkGroup.rotation.set(Math.sin(gaitPhase * 0.85) * 0.016 * b2Mix, 0, 0, 'ZYX');
