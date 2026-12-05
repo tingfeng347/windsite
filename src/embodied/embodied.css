@@ -459,6 +459,10 @@ body {
   max-width: 680px;
 }
 
+.story-stage.is-explode .story-panel {
+  max-width: min(400px, 30vw);
+}
+
 .story-panel h1 {
   font-family: var(--display);
   font-size: clamp(1.75rem, 3.2vw, 2.85rem);
@@ -775,7 +779,8 @@ body {
     text-align: left !important;
   }
 
-  .story-panel {
+  .story-panel,
+  .story-stage.is-explode .story-panel {
     max-width: 100%;
   }
 

@@ -12,6 +12,34 @@ const DEX3_DISPLAY_MAT = new THREE.Matrix4().set(
 );
 
 /**
+ * Applies a 7-DOF grip and spread pose to an instantiated Dex3-1 hand rig
+ * while keeping the thumb clear of the middle finger across the full grip range.
+ */
+export function applyDex3PoseToRig(rig, gripAmount, spreadPhase = 0) {
+  if (!rig) return;
+  const g = Math.max(0, Math.min(1, gripAmount));
+  const wave = Math.sin(spreadPhase) * 0.055 * (1 - g);
+
+  // Subtle wrist presentation poise
+  rig.setJoint('right_wrist_yaw_joint', Math.sin(spreadPhase * 0.5) * 0.08);
+
+  // Index & Middle 2-DOF curl inward toward +Y_link (+Z_three viewer/palm)
+  rig.setJoint('right_hand_index_0_joint', 0.12 + g * 0.82 + wave);
+  rig.setJoint('right_hand_index_1_joint', 0.18 + g * 0.94);
+
+  rig.setJoint('right_hand_middle_0_joint', 0.14 + g * 0.84 - wave);
+  rig.setJoint('right_hand_middle_1_joint', 0.20 + g * 0.96);
+
+  // Opposable 3-DOF Thumb: swings from lateral palm rest into precision opposition pinch
+  rig.setJoint(
+    'right_hand_thumb_0_joint',
+    0.78 - g * 0.78 + Math.cos(spreadPhase * 0.6) * 0.06 * (1 - g)
+  );
+  rig.setJoint('right_hand_thumb_1_joint', -0.14 - g * 0.48);
+  rig.setJoint('right_hand_thumb_2_joint', -0.18 - g * 0.48);
+}
+
+/**
  * Builds the authentic 7-DOF Unitree Dex3-1 force-controlled three-finger dexterous hand
  * from official Unitree CAD STL meshes + URDF joint tree (including 3D tactile sensor arrays).
  */
@@ -23,27 +51,7 @@ export function buildDex3Hand(mats) {
   let lastSpread = 0;
 
   function applyFingerPose(gripAmount, spreadPhase = 0) {
-    if (!rig) return;
-    const g = Math.max(0, Math.min(1, gripAmount));
-    const wave = Math.sin(spreadPhase) * 0.055 * (1 - g);
-
-    // Subtle wrist presentation poise
-    rig.setJoint('right_wrist_yaw_joint', Math.sin(spreadPhase * 0.5) * 0.08);
-
-    // Index & Middle 2-DOF curl inward toward +Y_link (+Z_three viewer/palm)
-    rig.setJoint('right_hand_index_0_joint', 0.12 + g * 0.88 + wave);
-    rig.setJoint('right_hand_index_1_joint', 0.18 + g * 1.04);
-
-    rig.setJoint('right_hand_middle_0_joint', 0.14 + g * 0.94 - wave);
-    rig.setJoint('right_hand_middle_1_joint', 0.20 + g * 1.08);
-
-    // Opposable 3-DOF Thumb: swings from lateral palm rest into precision opposition pinch
-    rig.setJoint(
-      'right_hand_thumb_0_joint',
-      0.78 - g * 0.66 + Math.cos(spreadPhase * 0.6) * 0.06 * (1 - g)
-    );
-    rig.setJoint('right_hand_thumb_1_joint', -0.16 - g * 0.68);
-    rig.setJoint('right_hand_thumb_2_joint', -0.22 - g * 0.94);
+    applyDex3PoseToRig(rig, gripAmount, spreadPhase);
   }
 
   const ready = loadCadGlb('dex3.glb', Math.PI / 4.5).then((geoMap) => {

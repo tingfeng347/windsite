@@ -145,6 +145,108 @@ function buildSurfaceLogoMesh(surfaceGeo, mat, { yHalf, zMin, zMax, sign, offset
   return mesh;
 }
 
+const tmpVec = new THREE.Vector3();
+const NECK_PIVOT = new THREE.Vector3(0.002, 0.0, 0.342);
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
+const headQuat = new THREE.Quaternion();
+
+/**
+ * Applies a G1 humanoid pose (crouch, gait, arm reach, torso yaw, head pitch)
+ * to an instantiated URDF rig without self-collision across its kinematic range.
+ */
+export function applyG1PoseToRig(rig, pose = {}) {
+  if (!rig) return;
+  const {
+    crouch = 0,
+    walkPhase = 0,
+    walkAmp = 0,
+    armReach = 0,
+    torsoYaw = 0,
+    headPitch = 0,
+  } = pose;
+
+  const standMix = 1 - crouch;
+  const pelvisPitch = 0.28 * crouch + walkAmp * standMix * 0.035;
+  rig.rootLinkGroup.rotation.set(0, pelvisPitch, 0, 'ZYX');
+
+  // Waist & subtle head pitch counter-balance (head stays level in folded squat)
+  const gaitTorsoTwist = Math.sin(walkPhase) * 0.085 * walkAmp * standMix;
+  rig.setJoint('waist_yaw_joint', torsoYaw - gaitTorsoTwist);
+  rig.setJoint('waist_roll_joint', Math.cos(walkPhase) * 0.03 * walkAmp * standMix);
+  const waistPitch = 0.34 * crouch + walkAmp * standMix * 0.04;
+  rig.setJoint('waist_pitch_joint', waistPitch);
+
+  if (rig.joints.head_joint) {
+    // Pivot around the neck collar (0.002, 0, 0.342) rather than head_joint's waist origin
+    // so the neck base stays firmly seated inside the torso shell in all squat/stand poses.
+    const netHeadPitch = -(pelvisPitch + waistPitch) * 0.44 * crouch + headPitch * 0.5;
+    const cg = rig.joints.head_joint.childGroup;
+    headQuat.setFromAxisAngle(Y_AXIS, netHeadPitch);
+    cg.quaternion.copy(headQuat);
+    cg.position.copy(NECK_PIVOT).sub(tmpVec.copy(NECK_PIVOT).applyQuaternion(headQuat));
+  }
+
+  // Legs: 694mm deep squat (crouch=1) <-> 1323mm upright stand & bipedal gait (crouch=0)
+  const hipBase = -2.38 * crouch;
+  const kneeBase = 2.76 * crouch;
+  const hipAbduct = 0.14 * crouch;
+
+  ['left', 'right'].forEach((sideKey) => {
+    const sgn = sideKey === 'left' ? 1 : -1;
+    const ph = sideKey === 'left' ? walkPhase : walkPhase + Math.PI;
+    const stride = Math.sin(ph) * 0.42 * walkAmp * standMix;
+    const swingLift = Math.max(0, Math.cos(ph)) * 0.52 * walkAmp * standMix;
+
+    const hp = hipBase - stride - swingLift * 0.36;
+    const kn = kneeBase + swingLift + Math.max(0, stride * 0.18);
+    // Keep soles level with floor during squat & stance
+    const flatAnkle = -(pelvisPitch + hp + kn);
+    const ap = flatAnkle * crouch + (-0.52 * swingLift + stride * 0.32 - pelvisPitch) * standMix;
+
+    rig.setJoint(`${sideKey}_hip_pitch_joint`, hp);
+    rig.setJoint(`${sideKey}_hip_roll_joint`, sgn * hipAbduct);
+    rig.setJoint(`${sideKey}_hip_yaw_joint`, 0);
+    rig.setJoint(`${sideKey}_knee_joint`, kn);
+    rig.setJoint(`${sideKey}_ankle_pitch_joint`, ap);
+    rig.setJoint(`${sideKey}_ankle_roll_joint`, -sgn * hipAbduct);
+  });
+
+  // Arms & 7-DOF Dex3-1 hands:
+  // Note: in G1 URDF, elbow_joint = 0 points forearm +X (90 deg forward); ~1.36 hangs naturally at sides.
+  ['left', 'right'].forEach((sideKey) => {
+    const sgn = sideKey === 'left' ? 1 : -1;
+    const ph = sideKey === 'left' ? walkPhase + Math.PI : walkPhase;
+    const armSwing = Math.sin(ph) * 0.48 * walkAmp * standMix;
+
+    const shPitch = -0.16 * crouch + 0.08 * standMix + armSwing - armReach * 0.22;
+    const shRoll = sgn * (0.54 * crouch + 0.25 * standMix + armReach * 0.42);
+    const shYaw = sgn * (0.08 * crouch - 0.04 * standMix);
+    const elbow = 0.14 * crouch + (1.36 - Math.max(0, -armSwing) * 0.35 - armReach * 0.45) * standMix;
+    const wrRoll = -sgn * 0.06 * crouch;
+    const wrPitch = 0.08 * standMix;
+    const wrYaw = -sgn * 0.06 * crouch;
+
+    rig.setJoint(`${sideKey}_shoulder_pitch_joint`, shPitch);
+    rig.setJoint(`${sideKey}_shoulder_roll_joint`, shRoll);
+    rig.setJoint(`${sideKey}_shoulder_yaw_joint`, shYaw);
+    rig.setJoint(`${sideKey}_elbow_joint`, elbow);
+    rig.setJoint(`${sideKey}_wrist_roll_joint`, wrRoll);
+    rig.setJoint(`${sideKey}_wrist_pitch_joint`, wrPitch);
+    rig.setJoint(`${sideKey}_wrist_yaw_joint`, wrYaw);
+
+    // Natural finger curl on G1's dual Dex3-1 hands (left curls negative Z, right curls positive Z)
+    const curl = 0.32 + 0.42 * crouch;
+    const cSgn = sideKey === 'left' ? -1 : 1;
+    rig.setJoint(`${sideKey}_hand_index_0_joint`, cSgn * curl * 0.72);
+    rig.setJoint(`${sideKey}_hand_index_1_joint`, cSgn * curl * 0.85);
+    rig.setJoint(`${sideKey}_hand_middle_0_joint`, cSgn * curl * 0.78);
+    rig.setJoint(`${sideKey}_hand_middle_1_joint`, cSgn * curl * 0.9);
+    rig.setJoint(`${sideKey}_hand_thumb_0_joint`, cSgn * (0.45 - 0.15 * crouch));
+    rig.setJoint(`${sideKey}_hand_thumb_1_joint`, -cSgn * (0.64 + 0.16 * crouch));
+    rig.setJoint(`${sideKey}_hand_thumb_2_joint`, -cSgn * curl * 0.55);
+  });
+}
+
 /**
  * Builds the authentic Unitree G1 humanoid from official URDF + CAD STL meshes
  * (github.com/unitreerobotics/unitree_ros, BSD-3-Clause).
@@ -174,11 +276,7 @@ export function buildUnitreeG1(mats) {
   let lastPose = { crouch: 1, walkPhase: 0, walkAmp: 0, armReach: 0, torsoYaw: 0, headPitch: 0 };
   let lastExplode = 0;
 
-  const tmpVec = new THREE.Vector3();
   const invRootMat = new THREE.Matrix4();
-  const NECK_PIVOT = new THREE.Vector3(0.002, 0.0, 0.342);
-  const Y_AXIS = new THREE.Vector3(0, 1, 0);
-  const headQuat = new THREE.Quaternion();
 
   function groundToSoles() {
     if (!rig) return;
@@ -209,96 +307,7 @@ export function buildUnitreeG1(mats) {
 
   function applyPoseInternal(pose) {
     if (!rig) return;
-    const {
-      crouch = 0,
-      walkPhase = 0,
-      walkAmp = 0,
-      armReach = 0,
-      torsoYaw = 0,
-      headPitch = 0,
-    } = pose;
-
-
-    const standMix = 1 - crouch;
-    const pelvisPitch = 0.28 * crouch + walkAmp * standMix * 0.035;
-    rig.rootLinkGroup.rotation.set(0, pelvisPitch, 0, 'ZYX');
-
-    // Waist & subtle head pitch counter-balance (head stays level in folded squat)
-    const gaitTorsoTwist = Math.sin(walkPhase) * 0.085 * walkAmp * standMix;
-    rig.setJoint('waist_yaw_joint', torsoYaw - gaitTorsoTwist);
-    rig.setJoint('waist_roll_joint', Math.cos(walkPhase) * 0.03 * walkAmp * standMix);
-    const waistPitch = 0.34 * crouch + walkAmp * standMix * 0.04;
-    rig.setJoint('waist_pitch_joint', waistPitch);
-
-    if (rig.joints.head_joint) {
-      // Pivot around the neck collar (0.002, 0, 0.342) rather than head_joint's waist origin
-      // so the neck base stays firmly seated inside the torso shell in all squat/stand poses.
-      const netHeadPitch = -(pelvisPitch + waistPitch) * 0.44 * crouch + headPitch * 0.5;
-      const cg = rig.joints.head_joint.childGroup;
-      headQuat.setFromAxisAngle(Y_AXIS, netHeadPitch);
-      cg.quaternion.copy(headQuat);
-      cg.position.copy(NECK_PIVOT).sub(tmpVec.copy(NECK_PIVOT).applyQuaternion(headQuat));
-    }
-
-    // Legs: 694mm deep squat (crouch=1) <-> 1323mm upright stand & bipedal gait (crouch=0)
-    const hipBase = -2.38 * crouch;
-    const kneeBase = 2.76 * crouch;
-    const hipAbduct = 0.14 * crouch;
-
-    ['left', 'right'].forEach((sideKey) => {
-      const sgn = sideKey === 'left' ? 1 : -1;
-      const ph = sideKey === 'left' ? walkPhase : walkPhase + Math.PI;
-      const stride = Math.sin(ph) * 0.42 * walkAmp * standMix;
-      const swingLift = Math.max(0, Math.cos(ph)) * 0.52 * walkAmp * standMix;
-
-      const hp = hipBase - stride - swingLift * 0.36;
-      const kn = kneeBase + swingLift + Math.max(0, stride * 0.18);
-      // Keep soles level with floor during squat & stance
-      const flatAnkle = -(pelvisPitch + hp + kn);
-      const ap = flatAnkle * crouch + (-0.52 * swingLift + stride * 0.32 - pelvisPitch) * standMix;
-
-      rig.setJoint(`${sideKey}_hip_pitch_joint`, hp);
-      rig.setJoint(`${sideKey}_hip_roll_joint`, sgn * hipAbduct);
-      rig.setJoint(`${sideKey}_hip_yaw_joint`, 0);
-      rig.setJoint(`${sideKey}_knee_joint`, kn);
-      rig.setJoint(`${sideKey}_ankle_pitch_joint`, ap);
-      rig.setJoint(`${sideKey}_ankle_roll_joint`, -sgn * hipAbduct);
-    });
-
-    // Arms & 7-DOF Dex3-1 hands:
-    // Note: in G1 URDF, elbow_joint = 0 points forearm +X (90 deg forward); ~1.38 hangs naturally at sides.
-    ['left', 'right'].forEach((sideKey) => {
-      const sgn = sideKey === 'left' ? 1 : -1;
-      const ph = sideKey === 'left' ? walkPhase + Math.PI : walkPhase;
-      const armSwing = Math.sin(ph) * 0.48 * walkAmp * standMix;
-
-      const shPitch = -0.68 * crouch + 0.08 * standMix + armSwing - armReach * 0.22;
-      const shRoll = sgn * (0.16 * crouch + 0.11 * standMix + armReach * 0.42);
-      const shYaw = -sgn * (0.34 * crouch + 0.04 * standMix);
-      const elbow = 0.38 * crouch + (1.36 - Math.max(0, -armSwing) * 0.35 - armReach * 0.45) * standMix;
-      const wrRoll = -sgn * 0.12 * crouch;
-      const wrPitch = 0.08 * standMix;
-      const wrYaw = -sgn * 0.24 * crouch;
-
-      rig.setJoint(`${sideKey}_shoulder_pitch_joint`, shPitch);
-      rig.setJoint(`${sideKey}_shoulder_roll_joint`, shRoll);
-      rig.setJoint(`${sideKey}_shoulder_yaw_joint`, shYaw);
-      rig.setJoint(`${sideKey}_elbow_joint`, elbow);
-      rig.setJoint(`${sideKey}_wrist_roll_joint`, wrRoll);
-      rig.setJoint(`${sideKey}_wrist_pitch_joint`, wrPitch);
-      rig.setJoint(`${sideKey}_wrist_yaw_joint`, wrYaw);
-
-      // Natural finger curl on G1's dual Dex3-1 hands (left curls negative Z, right curls positive Z)
-      const curl = 0.32 + 0.55 * crouch;
-      const cSgn = sideKey === 'left' ? -1 : 1;
-      rig.setJoint(`${sideKey}_hand_index_0_joint`, cSgn * curl * 0.72);
-      rig.setJoint(`${sideKey}_hand_index_1_joint`, cSgn * curl * 0.85);
-      rig.setJoint(`${sideKey}_hand_middle_0_joint`, cSgn * curl * 0.78);
-      rig.setJoint(`${sideKey}_hand_middle_1_joint`, cSgn * curl * 0.9);
-      rig.setJoint(`${sideKey}_hand_thumb_0_joint`, -cSgn * 0.45);
-      rig.setJoint(`${sideKey}_hand_thumb_1_joint`, cSgn * 0.35);
-      rig.setJoint(`${sideKey}_hand_thumb_2_joint`, -cSgn * curl * 0.75);
-    });
+    applyG1PoseToRig(rig, pose);
 
     // Exact 4-point shoe sole ground lock & foot-plant Z centering
     groundToSoles();

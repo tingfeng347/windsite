@@ -327,7 +327,7 @@ window.addEventListener('pointermove', (e) => {
   if (dragOrbit.dragging) {
     const dx = e.clientX - dragOrbit.startX;
     const dy = e.clientY - dragOrbit.startY;
-    dragOrbit.targetYaw = Math.max(-1.6, Math.min(1.6, dx * 0.0055));
+    dragOrbit.targetYaw = Math.max(-1.6, Math.min(1.6, -dx * 0.0055));
     dragOrbit.targetPitch = Math.max(-0.42, Math.min(0.45, dy * 0.0035));
   }
 });
@@ -383,7 +383,7 @@ function updateStoryOverlay(p, scrollVel, partTitle) {
     if (modelsReady) {
       actPill.textContent = `${act.code} / ${String(SCROLL_ACTS.length).padStart(2, '0')} · ${act.name}`;
     }
-    storyStage.className = `story-stage align-${act.align}`;
+    storyStage.className = `story-stage align-${act.align}${act.id === 'explode' ? ' is-explode' : ''}`;
     actHeadline.textContent = act.headline;
     actSubhead.textContent = act.subhead;
     actMetrics.innerHTML = act.metrics
@@ -455,10 +455,10 @@ function updateCallouts(state) {
   const height = window.innerHeight;
   const x = (projVec.x + 1) * width / 2;
   const y = (1 - projVec.y) * height / 2;
-  const toLeft = x > width * 0.78;
   const labelWidth = current.pin.offsetWidth;
   const labelHeight = current.pin.offsetHeight;
   const padX = current.spec.key === 'waist' ? 110 : 30;
+  const toLeft = x > width * 0.72 || x + padX + labelWidth > width - 96;
   const left = Math.max(12, Math.min(width - labelWidth - 12,
     toLeft ? x - labelWidth - 28 : x + padX));
   const top = Math.max(84, Math.min(height - labelHeight - 28, y - labelHeight * 0.5));
@@ -516,11 +516,7 @@ function animate(now) {
   camera.position.set(...state.camPos);
   camera.lookAt(...state.camTarget);
   camera.updateMatrixWorld();
-  // Leave the left editorial column clear as the parts spread.
-  const framingOffset = window.innerWidth >= 900 ? 0.12 * state.inspection : 0;
-  if (framingOffset) {
-    camera.setViewOffset(innerWidth, innerHeight, -innerWidth * framingOffset, 0, innerWidth, innerHeight);
-  } else if (camera.view?.enabled) {
+  if (camera.view?.enabled) {
     camera.clearViewOffset();
   }
   camera.fov = state.camFov;

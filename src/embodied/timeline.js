@@ -27,9 +27,12 @@ const CAM_KNOTS = [
 export function evaluateScrollState(p, time, pointer, dragOrbit, scrollVel, overrides = {}) {
   // A common dial drives both scrolling and manual full-body disassembly:
   // outer shields -> head/torso internals -> arms/hands -> waist -> legs -> knee actuators.
-  const autoDial = clamp01((p - 0.163) / (0.355 - 0.163));
+  const disassembleIn = clamp01((p - 0.165) / (0.308 - 0.165));
+  const reassembleOut = 1 - clamp01((p - 0.330) / (0.372 - 0.330));
+  const autoDial = Math.min(disassembleIn, reassembleOut);
   const dial = overrides.explodeLock ? clamp01(overrides.manualExplode) : autoDial;
   const inspection = smoothstep(0.16, 0.178, p) * (1 - smoothstep(0.376, 0.4, p));
+  const centerMix = smoothstep(0.155, 0.19, p) * (1 - smoothstep(0.372, 0.398, p));
   const fullExplode = dial * inspection;
   const actuatorExplode = clamp01((dial - 0.78) / 0.22);
   const actuatorVis = inspection * smoothstep(0.75, 0.79, dial);
@@ -46,13 +49,14 @@ export function evaluateScrollState(p, time, pointer, dragOrbit, scrollVel, over
   const u = smootherstep(k0.p, k1.p, p);
   const expandPull = smoothstep(0.02, 0.92, fullExplode);
   const basePos = [
-    lerp(k0.pos[0], k1.pos[0], u) + 0.62 * expandPull,
-    lerp(k0.pos[1], k1.pos[1], u) + 0.28 * expandPull,
-    lerp(k0.pos[2], k1.pos[2], u) + 0.72 * expandPull,
+    lerp(k0.pos[0], k1.pos[0], u) + 0.74 * expandPull,
+    lerp(k0.pos[1], k1.pos[1], u) + 0.40 * expandPull,
+    lerp(k0.pos[2], k1.pos[2], u) + 1.30 * expandPull,
   ];
+  const rawTargetX = lerp(k0.target[0], k1.target[0], u);
   const target = [
-    lerp(k0.target[0], k1.target[0], u) - 0.08 * expandPull,
-    lerp(k0.target[1], k1.target[1], u) + 0.22 * expandPull,
+    lerp(rawTargetX, -0.02 * expandPull, centerMix),
+    lerp(k0.target[1], k1.target[1], u) + 0.30 * expandPull,
     lerp(k0.target[2], k1.target[2], u),
   ];
   const baseFov = lerp(k0.fov, k1.fov, u);
@@ -100,14 +104,15 @@ export function evaluateScrollState(p, time, pointer, dragOrbit, scrollVel, over
   const lineupMix = smoothstep(0.875, 0.94, p);
 
   // Humanoid visibility & stage positioning
-  const g1HideForMid = smoothstep(0.375, 0.41, p) * (1 - smoothstep(0.725, 0.765, p));
+  const g1HideForMid = smoothstep(0.382, 0.412, p) * (1 - smoothstep(0.725, 0.765, p));
   const humanoidVis = Math.max(lineupMix, 1 - g1HideForMid);
 
-  const humanoidX = lerp(
+  const baseHumanoidX = lerp(
     0.18,
     0.0,
     smoothstep(0.72, 0.8, p)
   ) * (1 - lineupMix * 0.2);
+  const humanoidX = lerp(baseHumanoidX, 0.0, centerMix);
   const humanoidZ = lerp(0.0, -0.18, lineupMix);
   const humanoidYaw =
     lerp(-0.28, 0.32, smoothstep(0.12, 0.3, p)) * (1 - smoothstep(0.72, 0.8, p)) +
